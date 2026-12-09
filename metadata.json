@@ -1,0 +1,6 @@
+{
+  "name": "AURA FLEET MANAGEMENT",
+  "description": "Sistem Informasi Manajemen Armada Kendaraan, Perawatan Berkala, Inventaris Bus, dan Pengendalian Biaya PO Aura Kasih Trans.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

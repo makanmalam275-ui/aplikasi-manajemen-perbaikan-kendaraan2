@@ -1,0 +1,308 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil pengguna staf PO Aura Kasih Trans beserta peran RBAC.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "PIMPINAN", "ADMIN_OPERASIONAL", "MEKANIK", "PENGEMUDI"] },
+        "isActive": { "type": "boolean" },
+        "assignedVehicleId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyId", "uid", "displayName", "email", "role", "isActive", "createdAt", "updatedAt"]
+    },
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "Data master unit armada kendaraan PO Aura Kasih Trans.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hullNumber": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["Big Bus", "Medium Bus", "Mobil Kecil", "Operasional"] },
+        "brand": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "model": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "year": { "type": "integer" },
+        "plateNumber": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "chassisNumber": { "type": "string", "maxLength": 80 },
+        "engineNumber": { "type": "string", "maxLength": 80 },
+        "passengerCapacity": { "type": "integer" },
+        "transmissionType": { "type": "string", "enum": ["Manual", "Automatic", "AMT"] },
+        "engineType": { "type": "string", "maxLength": 80 },
+        "lastOdometer": { "type": "integer" },
+        "purchaseDate": { "type": "string", "maxLength": 32 },
+        "photoUrl": { "type": "string", "maxLength": 2048 },
+        "primaryDriverName": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["READY", "MAINTENANCE", "BREAKDOWN", "NOT READY"] },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "companyId", "hullNumber", "name", "category", "brand", "model", "year",
+        "plateNumber", "passengerCapacity", "transmissionType", "lastOdometer",
+        "status", "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "RepairOrder": {
+      "title": "RepairOrder",
+      "description": "Laporan kerusakan dan riwayat perbaikan kendaraan armada.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reportNumber": { "type": "string", "minLength": 3, "maxLength": 64 },
+        "reportDate": { "type": "string", "maxLength": 32 },
+        "vehicleId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vehicleHullNumber": { "type": "string", "maxLength": 40 },
+        "vehicleName": { "type": "string", "maxLength": 120 },
+        "odometerAtDamage": { "type": "integer" },
+        "reporterName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "reporterUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "damageType": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "damageCategory": {
+          "type": "string",
+          "enum": [
+            "Mesin", "Transmisi", "Sistem pengereman", "Kelistrikan", "AC",
+            "Suspensi", "Ban dan roda", "Body dan eksterior", "Interior",
+            "Sistem pendingin", "Lainnya"
+          ]
+        },
+        "description": { "type": "string", "minLength": 3, "maxLength": 3000 },
+        "mediaUrl": { "type": "string", "maxLength": 2048 },
+        "urgency": { "type": "string", "enum": ["Rendah", "Sedang", "Tinggi", "Darurat"] },
+        "repairAction": { "type": "string", "maxLength": 3000 },
+        "mechanicName": { "type": "string", "maxLength": 120 },
+        "partsUsed": { "type": "array" },
+        "laborCost": { "type": "number" },
+        "partsCost": { "type": "number" },
+        "totalCost": { "type": "number" },
+        "startDate": { "type": "string", "maxLength": 32 },
+        "completionDate": { "type": "string", "maxLength": 32 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Laporan Baru", "Menunggu Persetujuan", "Menunggu Spare Part",
+            "Sedang Dikerjakan", "Selesai", "Ditolak / Dibatalkan"
+          ]
+        },
+        "approvedBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "companyId", "reportNumber", "reportDate", "vehicleId", "vehicleHullNumber",
+        "vehicleName", "odometerAtDamage", "reporterName", "reporterUid",
+        "damageType", "damageCategory", "description", "urgency",
+        "partsUsed", "laborCost", "partsCost", "totalCost", "status",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "VehicleInventory": {
+      "title": "VehicleInventory",
+      "description": "Inventaris spare part cadangan dan perlengkapan yang dibawa di setiap unit kendaraan.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vehicleId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vehicleHullNumber": { "type": "string", "maxLength": 40 },
+        "vehicleName": { "type": "string", "maxLength": 120 },
+        "itemCode": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "itemName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Spare part cadangan", "Peralatan mekanik", "Peralatan keselamatan",
+            "Peralatan kebersihan", "Peralatan operasional", "Perlengkapan kendaraan"
+          ]
+        },
+        "inventoryType": { "type": "string", "enum": ["HABIS_PAKAI", "TIDAK_HABIS_PAKAI"] },
+        "quantity": { "type": "integer" },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "condition": { "type": "string", "enum": ["Baik", "Rusak", "Hilang", "Perlu Penggantian"] },
+        "checkStatus": { "type": "string", "enum": ["Tersedia", "Tidak tersedia", "Rusak", "Perlu ditambah"] },
+        "lastCheckedDate": { "type": "string", "maxLength": 32 },
+        "lastCheckedBy": { "type": "string", "maxLength": 120 },
+        "storageLocation": { "type": "string", "maxLength": 120 },
+        "photoUrl": { "type": "string", "maxLength": 2048 },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "companyId", "vehicleId", "vehicleHullNumber", "vehicleName", "itemCode",
+        "itemName", "category", "inventoryType", "quantity", "unit", "condition",
+        "checkStatus", "lastCheckedDate", "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "WarehousePart": {
+      "title": "WarehousePart",
+      "description": "Stok suku cadang di gudang pusat PO Aura Kasih Trans.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "partCode": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "partName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "stock": { "type": "integer" },
+        "minStock": { "type": "integer" },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "unitPrice": { "type": "number" },
+        "supplier": { "type": "string", "maxLength": 120 },
+        "rackLocation": { "type": "string", "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "companyId", "partCode", "partName", "category", "stock", "minStock",
+        "unit", "unitPrice", "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "MaintenanceSchedule": {
+      "title": "MaintenanceSchedule",
+      "description": "Jadwal penggantian oli dan perawatan berkala berbasis kilometer dan tanggal kalender.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vehicleId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vehicleHullNumber": { "type": "string", "maxLength": 40 },
+        "vehicleName": { "type": "string", "maxLength": 120 },
+        "maintenanceType": {
+          "type": "string",
+          "enum": [
+            "Oli mesin", "Filter oli", "Filter solar", "Filter udara",
+            "Oli transmisi", "Oli gardan", "Air radiator / coolant",
+            "Minyak rem", "Pemeriksaan kampas rem", "Pemeriksaan ban",
+            "Pemeriksaan aki", "Servis AC", "Pemeriksaan kaki-kaki"
+          ]
+        },
+        "isOilType": { "type": "boolean" },
+        "lastServiceOdometer": { "type": "integer" },
+        "lastServiceDate": { "type": "string", "maxLength": 32 },
+        "intervalKm": { "type": "integer" },
+        "intervalDays": { "type": "integer" },
+        "nextTargetOdometer": { "type": "integer" },
+        "nextEstimatedDate": { "type": "string", "maxLength": 32 },
+        "estimatedCost": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "companyId", "vehicleId", "vehicleHullNumber", "vehicleName", "maintenanceType",
+        "isOilType", "lastServiceOdometer", "lastServiceDate", "intervalKm",
+        "intervalDays", "nextTargetOdometer", "nextEstimatedDate", "estimatedCost",
+        "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "MaintenanceLog": {
+      "title": "MaintenanceLog",
+      "description": "Histori perawatan berkala dan penggantian oli yang sudah diselesaikan.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "scheduleId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vehicleId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vehicleHullNumber": { "type": "string", "maxLength": 40 },
+        "vehicleName": { "type": "string", "maxLength": 120 },
+        "maintenanceType": { "type": "string", "maxLength": 80 },
+        "isOilType": { "type": "boolean" },
+        "serviceOdometer": { "type": "integer" },
+        "serviceDate": { "type": "string", "maxLength": 32 },
+        "cost": { "type": "number" },
+        "mechanicName": { "type": "string", "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "recordedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "companyId", "scheduleId", "vehicleId", "vehicleHullNumber", "vehicleName",
+        "maintenanceType", "isOilType", "serviceOdometer", "serviceDate", "cost",
+        "recordedBy", "createdAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Catatan audit perubahan data operasional yang tidak dapat diubah.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorName": { "type": "string", "maxLength": 120 },
+        "actorRole": { "type": "string", "maxLength": 40 },
+        "action": { "type": "string", "maxLength": 60 },
+        "module": { "type": "string", "maxLength": 60 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyId", "actorUid", "actorName", "actorRole", "action", "module", "entityId", "summary", "createdAt"]
+    },
+    "AppSetting": {
+      "title": "AppSetting",
+      "description": "Pengaturan parameter peringatan perawatan dan identitas perusahaan.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "companyAddress": { "type": "string", "maxLength": 300 },
+        "companyPhone": { "type": "string", "maxLength": 40 },
+        "oilWarningKmThreshold": { "type": "integer" },
+        "oilWarningDaysThreshold": { "type": "integer" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyId", "companyName", "oilWarningKmThreshold", "oilWarningDaysThreshold", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil pengguna dan peran RBAC (terisolasi untuk pemilik atau manajemen)."
+    },
+    "/vehicles/{vehicleId}": {
+      "schema": { "$ref": "#/entities/Vehicle" },
+      "description": "Daftar unit armada Big Bus, Medium Bus, dan kendaraan operasional."
+    },
+    "/repairs/{repairId}": {
+      "schema": { "$ref": "#/entities/RepairOrder" },
+      "description": "Laporan kerusakan aktif dan riwayat perbaikan kendaraan."
+    },
+    "/vehicleInventories/{inventoryId}": {
+      "schema": { "$ref": "#/entities/VehicleInventory" },
+      "description": "Daftar inventaris habis pakai & tidak habis pakai pada tiap unit bus."
+    },
+    "/warehouseParts/{partId}": {
+      "schema": { "$ref": "#/entities/WarehousePart" },
+      "description": "Stok suku cadang gudang perusahaan."
+    },
+    "/maintenanceSchedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/MaintenanceSchedule" },
+      "description": "Jadwal ganti oli dan perawatan berkala berbasis kilometer & tanggal."
+    },
+    "/maintenanceLogs/{logId}": {
+      "schema": { "$ref": "#/entities/MaintenanceLog" },
+      "description": "Histori penyelesaian ganti oli dan servis berkala."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Audit log perubahan data penting (append-only)."
+    },
+    "/appSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSetting" },
+      "description": "Konfigurasi sistem dan ambang batas pengingat perawatan."
+    }
+  }
+}

@@ -1,0 +1,530 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // PRIMITIVE HELPERS (Direct Access Mode — Schema & Integrity Enforced)
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidCompany(companyId) {
+      return companyId is string && companyId == 'aura-kasih-trans';
+    }
+
+    // =========================================================================
+    // ENTITY VALIDATION BLUEPRINTS
+    // =========================================================================
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['companyId', 'uid', 'displayName', 'email', 'role', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['companyId', 'uid', 'displayName', 'email', 'phone', 'role', 'isActive', 'assignedVehicleId', 'createdAt', 'updatedAt'])
+        && isValidCompany(data.companyId)
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() <= 200
+        && isOptString(data, 'phone', 32)
+        && data.role in ['SUPER_ADMIN', 'PIMPINAN', 'ADMIN_OPERASIONAL', 'MEKANIK', 'PENGEMUDI']
+        && data.isActive is bool
+        && isOptString(data, 'assignedVehicleId', 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVehicle(data) {
+      return data.keys().hasAll([
+          'companyId', 'hullNumber', 'name', 'category', 'brand', 'model', 'year',
+          'plateNumber', 'passengerCapacity', 'transmissionType', 'lastOdometer',
+          'status', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'companyId', 'hullNumber', 'name', 'category', 'brand', 'model', 'year',
+          'plateNumber', 'chassisNumber', 'engineNumber', 'passengerCapacity',
+          'transmissionType', 'engineType', 'lastOdometer', 'purchaseDate',
+          'photoUrl', 'primaryDriverName', 'status', 'notes',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidCompany(data.companyId)
+        && data.hullNumber is string && data.hullNumber.size() >= 1 && data.hullNumber.size() <= 40
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.category in ['Big Bus', 'Medium Bus', 'Mobil Kecil', 'Operasional']
+        && data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 80
+        && data.model is string && data.model.size() >= 1 && data.model.size() <= 100
+        && data.year is int && data.year >= 1980 && data.year <= 2100
+        && data.plateNumber is string && data.plateNumber.size() >= 3 && data.plateNumber.size() <= 32
+        && isOptString(data, 'chassisNumber', 80)
+        && isOptString(data, 'engineNumber', 80)
+        && data.passengerCapacity is int && data.passengerCapacity >= 1 && data.passengerCapacity <= 120
+        && data.transmissionType in ['Manual', 'Automatic', 'AMT']
+        && isOptString(data, 'engineType', 80)
+        && data.lastOdometer is int && data.lastOdometer >= 0 && data.lastOdometer <= 20000000
+        && isOptString(data, 'purchaseDate', 32)
+        && isOptString(data, 'photoUrl', 2048)
+        && isOptString(data, 'primaryDriverName', 120)
+        && data.status in ['READY', 'MAINTENANCE', 'BREAKDOWN', 'NOT READY']
+        && isOptString(data, 'notes', 2000)
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRepairOrder(data) {
+      return data.keys().hasAll([
+          'companyId', 'reportNumber', 'reportDate', 'vehicleId', 'vehicleHullNumber',
+          'vehicleName', 'odometerAtDamage', 'reporterName', 'reporterUid',
+          'damageType', 'damageCategory', 'description', 'urgency',
+          'partsUsed', 'laborCost', 'partsCost', 'totalCost', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'companyId', 'reportNumber', 'reportDate', 'vehicleId', 'vehicleHullNumber',
+          'vehicleName', 'odometerAtDamage', 'reporterName', 'reporterUid',
+          'damageType', 'damageCategory', 'description', 'mediaUrl', 'urgency',
+          'repairAction', 'mechanicName', 'partsUsed', 'laborCost', 'partsCost',
+          'totalCost', 'startDate', 'completionDate', 'notes', 'status',
+          'approvedBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidCompany(data.companyId)
+        && data.reportNumber is string && data.reportNumber.size() >= 3 && data.reportNumber.size() <= 64
+        && data.reportDate is string && data.reportDate.size() >= 8 && data.reportDate.size() <= 32
+        && isValidId(data.vehicleId)
+        && data.vehicleHullNumber is string && data.vehicleHullNumber.size() >= 1 && data.vehicleHullNumber.size() <= 40
+        && data.vehicleName is string && data.vehicleName.size() >= 1 && data.vehicleName.size() <= 120
+        && data.odometerAtDamage is int && data.odometerAtDamage >= 0 && data.odometerAtDamage <= 20000000
+        && data.reporterName is string && data.reporterName.size() >= 2 && data.reporterName.size() <= 120
+        && isValidId(data.reporterUid)
+        && data.damageType is string && data.damageType.size() >= 2 && data.damageType.size() <= 160
+        && data.damageCategory in [
+          'Mesin', 'Transmisi', 'Sistem pengereman', 'Kelistrikan', 'AC',
+          'Suspensi', 'Ban dan roda', 'Body dan eksterior', 'Interior',
+          'Sistem pendingin', 'Lainnya'
+        ]
+        && data.description is string && data.description.size() >= 3 && data.description.size() <= 3000
+        && isOptString(data, 'mediaUrl', 2048)
+        && data.urgency in ['Rendah', 'Sedang', 'Tinggi', 'Darurat']
+        && isOptString(data, 'repairAction', 3000)
+        && isOptString(data, 'mechanicName', 120)
+        && data.partsUsed is list && data.partsUsed.size() <= 25
+        && (data.partsUsed.size() == 0 || data.partsUsed[0] is map)
+        && data.laborCost is number && data.laborCost >= 0
+        && data.partsCost is number && data.partsCost >= 0
+        && data.totalCost is number && data.totalCost >= 0
+        && isOptString(data, 'startDate', 32)
+        && isOptString(data, 'completionDate', 32)
+        && isOptString(data, 'notes', 2000)
+        && data.status in [
+          'Laporan Baru', 'Menunggu Persetujuan', 'Menunggu Spare Part',
+          'Sedang Dikerjakan', 'Selesai', 'Ditolak / Dibatalkan'
+        ]
+        && isOptString(data, 'approvedBy', 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVehicleInventory(data) {
+      return data.keys().hasAll([
+          'companyId', 'vehicleId', 'vehicleHullNumber', 'vehicleName', 'itemCode',
+          'itemName', 'category', 'inventoryType', 'quantity', 'unit', 'condition',
+          'checkStatus', 'lastCheckedDate', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'companyId', 'vehicleId', 'vehicleHullNumber', 'vehicleName', 'itemCode',
+          'itemName', 'category', 'inventoryType', 'quantity', 'unit', 'condition',
+          'checkStatus', 'lastCheckedDate', 'lastCheckedBy', 'storageLocation',
+          'photoUrl', 'notes', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidCompany(data.companyId)
+        && isValidId(data.vehicleId)
+        && data.vehicleHullNumber is string && data.vehicleHullNumber.size() >= 1 && data.vehicleHullNumber.size() <= 40
+        && data.vehicleName is string && data.vehicleName.size() >= 1 && data.vehicleName.size() <= 120
+        && data.itemCode is string && data.itemCode.size() >= 1 && data.itemCode.size() <= 60
+        && data.itemName is string && data.itemName.size() >= 2 && data.itemName.size() <= 140
+        && data.category in [
+          'Spare part cadangan', 'Peralatan mekanik', 'Peralatan keselamatan',
+          'Peralatan kebersihan', 'Peralatan operasional', 'Perlengkapan kendaraan'
+        ]
+        && data.inventoryType in ['HABIS_PAKAI', 'TIDAK_HABIS_PAKAI']
+        && data.quantity is int && data.quantity >= 0 && data.quantity <= 100000
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 32
+        && data.condition in ['Baik', 'Rusak', 'Hilang', 'Perlu Penggantian']
+        && data.checkStatus in ['Tersedia', 'Tidak tersedia', 'Rusak', 'Perlu ditambah']
+        && data.lastCheckedDate is string && data.lastCheckedDate.size() >= 8 && data.lastCheckedDate.size() <= 32
+        && isOptString(data, 'lastCheckedBy', 120)
+        && isOptString(data, 'storageLocation', 120)
+        && isOptString(data, 'photoUrl', 2048)
+        && isOptString(data, 'notes', 1500)
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWarehousePart(data) {
+      return data.keys().hasAll([
+          'companyId', 'partCode', 'partName', 'category', 'stock', 'minStock',
+          'unit', 'unitPrice', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'companyId', 'partCode', 'partName', 'category', 'stock', 'minStock',
+          'unit', 'unitPrice', 'supplier', 'rackLocation', 'notes',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidCompany(data.companyId)
+        && data.partCode is string && data.partCode.size() >= 1 && data.partCode.size() <= 60
+        && data.partName is string && data.partName.size() >= 2 && data.partName.size() <= 160
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 80
+        && data.stock is int && data.stock >= 0 && data.stock <= 1000000
+        && data.minStock is int && data.minStock >= 0 && data.minStock <= 1000000
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 32
+        && data.unitPrice is number && data.unitPrice >= 0
+        && isOptString(data, 'supplier', 120)
+        && isOptString(data, 'rackLocation', 80)
+        && isOptString(data, 'notes', 1500)
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMaintenanceSchedule(data) {
+      return data.keys().hasAll([
+          'companyId', 'vehicleId', 'vehicleHullNumber', 'vehicleName', 'maintenanceType',
+          'isOilType', 'lastServiceOdometer', 'lastServiceDate', 'intervalKm',
+          'intervalDays', 'nextTargetOdometer', 'nextEstimatedDate', 'estimatedCost',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'companyId', 'vehicleId', 'vehicleHullNumber', 'vehicleName', 'maintenanceType',
+          'isOilType', 'lastServiceOdometer', 'lastServiceDate', 'intervalKm',
+          'intervalDays', 'nextTargetOdometer', 'nextEstimatedDate', 'estimatedCost',
+          'notes', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidCompany(data.companyId)
+        && isValidId(data.vehicleId)
+        && data.vehicleHullNumber is string && data.vehicleHullNumber.size() >= 1 && data.vehicleHullNumber.size() <= 40
+        && data.vehicleName is string && data.vehicleName.size() >= 1 && data.vehicleName.size() <= 120
+        && data.maintenanceType in [
+          'Oli mesin', 'Filter oli', 'Filter solar', 'Filter udara',
+          'Oli transmisi', 'Oli gardan', 'Air radiator / coolant',
+          'Minyak rem', 'Pemeriksaan kampas rem', 'Pemeriksaan ban',
+          'Pemeriksaan aki', 'Servis AC', 'Pemeriksaan kaki-kaki'
+        ]
+        && data.isOilType is bool
+        && data.lastServiceOdometer is int && data.lastServiceOdometer >= 0
+        && data.lastServiceDate is string && data.lastServiceDate.size() >= 8 && data.lastServiceDate.size() <= 32
+        && data.intervalKm is int && data.intervalKm >= 500 && data.intervalKm <= 500000
+        && data.intervalDays is int && data.intervalDays >= 7 && data.intervalDays <= 3650
+        && data.nextTargetOdometer is int && data.nextTargetOdometer >= data.lastServiceOdometer
+        && data.nextEstimatedDate is string && data.nextEstimatedDate.size() >= 8 && data.nextEstimatedDate.size() <= 32
+        && data.estimatedCost is number && data.estimatedCost >= 0
+        && isOptString(data, 'notes', 1500)
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMaintenanceLog(data) {
+      return data.keys().hasAll([
+          'companyId', 'scheduleId', 'vehicleId', 'vehicleHullNumber', 'vehicleName',
+          'maintenanceType', 'isOilType', 'serviceOdometer', 'serviceDate', 'cost',
+          'recordedBy', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'companyId', 'scheduleId', 'vehicleId', 'vehicleHullNumber', 'vehicleName',
+          'maintenanceType', 'isOilType', 'serviceOdometer', 'serviceDate', 'cost',
+          'mechanicName', 'notes', 'recordedBy', 'createdAt'
+        ])
+        && isValidCompany(data.companyId)
+        && isValidId(data.scheduleId)
+        && isValidId(data.vehicleId)
+        && data.vehicleHullNumber is string && data.vehicleHullNumber.size() >= 1 && data.vehicleHullNumber.size() <= 40
+        && data.vehicleName is string && data.vehicleName.size() >= 1 && data.vehicleName.size() <= 120
+        && data.maintenanceType is string && data.maintenanceType.size() >= 2 && data.maintenanceType.size() <= 80
+        && data.isOilType is bool
+        && data.serviceOdometer is int && data.serviceOdometer >= 0
+        && data.serviceDate is string && data.serviceDate.size() >= 8 && data.serviceDate.size() <= 32
+        && data.cost is number && data.cost >= 0
+        && isOptString(data, 'mechanicName', 120)
+        && isOptString(data, 'notes', 1500)
+        && isValidId(data.recordedBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+          'companyId', 'actorUid', 'actorName', 'actorRole', 'action',
+          'module', 'entityId', 'summary', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'companyId', 'actorUid', 'actorName', 'actorRole', 'action',
+          'module', 'entityId', 'summary', 'createdAt'
+        ])
+        && isValidCompany(data.companyId)
+        && isValidId(data.actorUid)
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 120
+        && data.actorRole is string && data.actorRole.size() >= 2 && data.actorRole.size() <= 40
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 60
+        && data.module is string && data.module.size() >= 2 && data.module.size() <= 60
+        && data.entityId is string && data.entityId.size() >= 1 && data.entityId.size() <= 128
+        && data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAppSetting(data) {
+      return data.keys().hasAll([
+          'companyId', 'companyName', 'oilWarningKmThreshold',
+          'oilWarningDaysThreshold', 'updatedBy', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'companyId', 'companyName', 'companyAddress', 'companyPhone',
+          'oilWarningKmThreshold', 'oilWarningDaysThreshold', 'updatedBy', 'updatedAt'
+        ])
+        && isValidCompany(data.companyId)
+        && data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 120
+        && isOptString(data, 'companyAddress', 300)
+        && isOptString(data, 'companyPhone', 40)
+        && data.oilWarningKmThreshold is int && data.oilWarningKmThreshold >= 100 && data.oilWarningKmThreshold <= 50000
+        && data.oilWarningDaysThreshold is int && data.oilWarningDaysThreshold >= 1 && data.oilWarningDaysThreshold <= 365
+        && isValidId(data.updatedBy)
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // 1. USERS / STAFF DIRECTORY
+    // =========================================================================
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isValidCompany(resource.data.companyId);
+      allow list: if isValidCompany(resource.data.companyId);
+
+      allow create: if isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().uid == existing().uid
+        && incoming().companyId == existing().companyId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'phone', 'role', 'isActive', 'assignedVehicleId', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isValidCompany(resource.data.companyId);
+    }
+
+    // =========================================================================
+    // 2. VEHICLES COLLECTION (DATA ARMADA)
+    // =========================================================================
+    match /vehicles/{vehicleId} {
+      allow get: if isValidId(vehicleId) && isValidCompany(resource.data.companyId);
+      allow list: if isValidCompany(resource.data.companyId);
+
+      allow create: if isValidId(vehicleId)
+        && isValidVehicle(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(vehicleId)
+        && isValidVehicle(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdBy == existing().createdBy
+        && incoming().companyId == existing().companyId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'hullNumber', 'name', 'category', 'brand', 'model', 'year',
+          'plateNumber', 'chassisNumber', 'engineNumber', 'passengerCapacity',
+          'transmissionType', 'engineType', 'lastOdometer', 'purchaseDate',
+          'photoUrl', 'primaryDriverName', 'status', 'notes', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(vehicleId) && isValidCompany(resource.data.companyId);
+    }
+
+    // =========================================================================
+    // 3. REPAIRS COLLECTION (LAPORAN KERUSAKAN & RIWAYAT PERBAIKAN)
+    // =========================================================================
+    match /repairs/{repairId} {
+      allow get: if isValidId(repairId) && isValidCompany(resource.data.companyId);
+      allow list: if isValidCompany(resource.data.companyId);
+
+      allow create: if isValidId(repairId)
+        && isValidRepairOrder(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/vehicles/$(incoming().vehicleId));
+
+      allow update: if isValidId(repairId)
+        && isValidRepairOrder(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().reporterUid == existing().reporterUid
+        && incoming().companyId == existing().companyId
+        && incoming().vehicleId == existing().vehicleId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'reportDate', 'odometerAtDamage', 'damageType', 'damageCategory',
+          'description', 'mediaUrl', 'urgency', 'repairAction', 'mechanicName',
+          'partsUsed', 'laborCost', 'partsCost', 'totalCost', 'startDate',
+          'completionDate', 'notes', 'status', 'approvedBy', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(repairId) && isValidCompany(resource.data.companyId);
+    }
+
+    // =========================================================================
+    // 4. VEHICLE INVENTORIES COLLECTION (INVENTARIS PER BUS)
+    // =========================================================================
+    match /vehicleInventories/{inventoryId} {
+      allow get: if isValidId(inventoryId) && isValidCompany(resource.data.companyId);
+      allow list: if isValidCompany(resource.data.companyId);
+
+      allow create: if isValidId(inventoryId)
+        && isValidVehicleInventory(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/vehicles/$(incoming().vehicleId));
+
+      allow update: if isValidId(inventoryId)
+        && isValidVehicleInventory(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdBy == existing().createdBy
+        && incoming().companyId == existing().companyId
+        && incoming().vehicleId == existing().vehicleId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'itemCode', 'itemName', 'category', 'inventoryType', 'quantity', 'unit',
+          'condition', 'checkStatus', 'lastCheckedDate', 'lastCheckedBy',
+          'storageLocation', 'photoUrl', 'notes', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(inventoryId) && isValidCompany(resource.data.companyId);
+    }
+
+    // =========================================================================
+    // 5. WAREHOUSE PARTS COLLECTION (GUDANG SPARE PART)
+    // =========================================================================
+    match /warehouseParts/{partId} {
+      allow get: if isValidId(partId) && isValidCompany(resource.data.companyId);
+      allow list: if isValidCompany(resource.data.companyId);
+
+      allow create: if isValidId(partId)
+        && isValidWarehousePart(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(partId)
+        && isValidWarehousePart(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdBy == existing().createdBy
+        && incoming().companyId == existing().companyId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'partCode', 'partName', 'category', 'stock', 'minStock', 'unit',
+          'unitPrice', 'supplier', 'rackLocation', 'notes', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(partId) && isValidCompany(resource.data.companyId);
+    }
+
+    // =========================================================================
+    // 6. MAINTENANCE SCHEDULES (JADWAL OLI & PERAWATAN BERKALA)
+    // =========================================================================
+    match /maintenanceSchedules/{scheduleId} {
+      allow get: if isValidId(scheduleId) && isValidCompany(resource.data.companyId);
+      allow list: if isValidCompany(resource.data.companyId);
+
+      allow create: if isValidId(scheduleId)
+        && isValidMaintenanceSchedule(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/vehicles/$(incoming().vehicleId));
+
+      allow update: if isValidId(scheduleId)
+        && isValidMaintenanceSchedule(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdBy == existing().createdBy
+        && incoming().companyId == existing().companyId
+        && incoming().vehicleId == existing().vehicleId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'maintenanceType', 'isOilType', 'lastServiceOdometer', 'lastServiceDate',
+          'intervalKm', 'intervalDays', 'nextTargetOdometer', 'nextEstimatedDate',
+          'estimatedCost', 'notes', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(scheduleId) && isValidCompany(resource.data.companyId);
+    }
+
+    // =========================================================================
+    // 7. MAINTENANCE LOGS (HISTORI GANTI OLI & SERVIS BERKALA)
+    // =========================================================================
+    match /maintenanceLogs/{logId} {
+      allow get: if isValidId(logId) && isValidCompany(resource.data.companyId);
+      allow list: if isValidCompany(resource.data.companyId);
+
+      allow create: if isValidId(logId)
+        && isValidMaintenanceLog(incoming())
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/vehicles/$(incoming().vehicleId))
+        && exists(/databases/$(database)/documents/maintenanceSchedules/$(incoming().scheduleId));
+
+      allow update: if false;
+      allow delete: if isValidId(logId) && isValidCompany(resource.data.companyId);
+    }
+
+    // =========================================================================
+    // 8. AUDIT LOGS (IMMUTABLE APPEND-ONLY)
+    // =========================================================================
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isValidCompany(resource.data.companyId);
+      allow list: if isValidCompany(resource.data.companyId);
+
+      allow create: if isValidId(logId)
+        && isValidAuditLog(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 9. APP SETTINGS
+    // =========================================================================
+    match /appSettings/{settingId} {
+      allow get: if isValidId(settingId) && isValidCompany(resource.data.companyId);
+      allow list: if isValidCompany(resource.data.companyId);
+
+      allow create: if isValidId(settingId)
+        && isValidAppSetting(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(settingId)
+        && isValidAppSetting(incoming())
+        && incoming().companyId == existing().companyId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'companyName', 'companyAddress', 'companyPhone',
+          'oilWarningKmThreshold', 'oilWarningDaysThreshold', 'updatedBy', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+  }
+}
